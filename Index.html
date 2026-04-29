@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vocal Pro Fix</title>
+    <style>
+        :root { --neon: #00f2fe; --neon-p: #7000ff; }
+        body { background: #050505; color: white; font-family: -apple-system, BlinkMacSystemFont, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .studio-card { background: #111; padding: 30px; border-radius: 40px; border: 2px solid var(--neon); width: 100%; max-width: 400px; text-align: center; box-shadow: 0 0 20px rgba(0,242,254,0.1); }
+        h1 { font-size: 24px; background: linear-gradient(to right, var(--neon), var(--neon-p)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .main-btn { width: 100px; height: 100px; border-radius: 50%; border: none; background: linear-gradient(135deg, var(--neon), var(--neon-p)); color: white; font-size: 30px; cursor: pointer; transition: 0.3s; margin: 20px 0; }
+        .main-btn.active { background: #ff0055; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        #playerSection { margin-top: 20px; padding: 15px; border-top: 1px solid #333; display: none; }
+        audio { width: 100%; margin: 10px 0; }
+        .dl-btn { display: inline-block; padding: 10px 20px; border: 1px solid var(--neon); color: var(--neon); text-decoration: none; border-radius: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="studio-card">
+    <h1>🎧 AI VOCAL PRO</h1>
+    <p style="font-size: 13px; color: #888;">Professional Səs Emalı</p>
+    
+    <button id="recordBtn" class="main-btn">🎙️</button>
+    <p id="status" style="color: var(--neon);">Başlamaq üçün düyməyə bas</p>
+
+    <div id="playerSection">
+        <p>Mahnın Hazırdır! 🔥</p>
+        <audio id="audioOut" controls></audio>
+        <br><br>
+        <a id="downloadBtn" class="dl-btn" download="ai-mahnim.wav">Yüklə</a>
+    </div>
+</div>
+
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+    const recordBtn = document.getElementById('recordBtn');
+    const status = document.getElementById('status');
+    const playerSection = document.getElementById('playerSection');
+    const audioOut = document.getElementById('audioOut');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    recordBtn.onclick = async () => {
+        if (!mediaRecorder || mediaRecorder.state === "inactive") {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                // Safari dəstəyi üçün format seçimi
+                const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+                mediaRecorder = new MediaRecorder(stream, { mimeType });
+                
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: mimeType });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    audioOut.src = audioUrl;
+                    downloadBtn.href = audioUrl;
+                    playerSection.style.display = 'block';
+                    status.innerText = "Emal tamamlandı!";
+                };
+
+                mediaRecorder.start();
+                recordBtn.classList.add('active');
+                status.innerText = "Yazılır... (Dayandırmaq üçün yenidən bas)";
+                playerSection.style.display = 'none';
+            } catch (err) {
+                alert("Mikrofon xətası! Ayarlardan icazə verdiyinizdən əmin olun.");
+            }
+        } else {
+            mediaRecorder.stop();
+            recordBtn.classList.remove('active');
+            // Mikrofonu tam söndürək ki, error verməsin
+            mediaRecorder.stream.getTracks().forEach(t => t.stop());
+        }
+    };
+</script>
+</body>
+</html>
